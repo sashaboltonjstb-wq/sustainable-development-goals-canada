@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SDG Interlinkages in Canada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm civic reference plate, like a statistical atlas page
+   IDEA: the SDG wheel turned into an evidence map; hover a goal, its documented partners light up
+   PICTURE: ring of 17 goal tiles with chords drawn to linked goals
+   COLOUR and TYPE: white ground, deep navy ink, the 17 official SDG colours; Oswald titles, Source Sans 3 body
+   LAYOUT: modest title, ring left and evidence panel right, method and sources below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1822);--ink:light-dark(#14263a,#e6eef5);--mute:light-dark(#5b6b7a,#9fb0bf);--line:light-dark(#dfe5ea,#24384a);--card:light-dark(#f4f7f9,#132332);--syn:light-dark(#1f8a4c,#4cc283);--tra:light-dark(#c8282e,#ff6b6b);--lnk:light-dark(#5a7186,#8fa6ba)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1,h2{font-family:Oswald,"Arial Narrow",sans-serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(30px,4.4vw,46px)}h2{font-size:24px}
+.lede{max-width:70ch;color:var(--mute);margin:0}
+.main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start;margin-top:20px}
+.fig{position:relative;aspect-ratio:1/1;max-height:720px;width:100%}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.node{cursor:pointer;outline:none}
+.node rect{transition:opacity .2s}
+.node text{fill:#fff;font-family:Oswald,sans-serif;pointer-events:none}
+.node:focus-visible rect{stroke:var(--ink);stroke-width:3}
+.dim rect{opacity:.14}.dim text{opacity:.35}
+.chord{fill:none;stroke-width:2.4;opacity:.9}
+.chord.Synergy{stroke:var(--syn)}.chord.Trade-off{stroke:var(--tra);stroke-dasharray:7 5}.chord.Linked{stroke:var(--lnk);stroke-dasharray:2 4}
+.hub{font-family:Oswald,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:6px;stroke-linejoin:round}
+.panel{background:var(--card);border-radius:10px;padding:20px;min-height:300px}
+.panel h2{display:flex;gap:10px;align-items:center}
+.sw{width:34px;height:34px;border-radius:4px;color:#fff;display:inline-grid;place-items:center;font:600 18px Oswald,sans-serif;flex:none}
+.count{color:var(--mute);margin:0 0 12px}
+.links{list-style:none;margin:0;padding:0;max-height:520px;overflow:auto}
+.links li{padding:10px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:34px 1fr;gap:10px}
+.links b{font-weight:600}
+.tag{font-size:13px;font-weight:600;margin-inline-start:6px}
+.tag.Synergy{color:var(--syn)}.tag.Trade-off{color:var(--tra)}.tag.Linked{color:var(--lnk)}
+.src{font-size:13px;color:var(--mute)}
+.src a{color:inherit}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.controls button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.controls button[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.controls button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.key{width:22px;height:0;border-top:3px solid}
+.key.Synergy{border-color:var(--syn)}.key.Trade-off{border-color:var(--tra);border-top-style:dashed}.key.Linked{border-color:var(--lnk);border-top-style:dotted}
+.note{max-width:75ch}
+ol.refs{padding-inline-start:1.4em;font-size:15px}ol.refs li{margin:6px 0}
+a{color:light-dark(#0a6aa8,#7cc4f0)}
+@media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}.links{max-height:none}}
+@media(prefers-reduced-motion:reduce){.node rect{transition:none}}
+</style>
+</head>
+<body>
+<section class="band">
+<h1>How Canada's Sustainable Development Goals connect</h1>
+<p class="lede">Point at (or tap) any goal. Only the goals that Canadian research and Government of Canada analysis link to it stay lit, with the type of link and its source listed beside the wheel. Click a goal to pin it; click the centre to reset.</p>
+<div class="controls" id="filters" aria-label="Filter link types"></div>
+<div class="main">
+  <div class="fig" id="fig"><svg id="ring" role="img" aria-label="Wheel of the 17 SDGs with links between goals"></svg></div>
+  <aside class="panel" id="panel" aria-live="polite"></aside>
+</div>
+</section>
+<section class="band">
+<h2>How this map was built</h2>
+<p class="note">Each line is a link between two goals that a source with Canadian evidence describes explicitly: a Government of Canada analysis, a Canadian peer-reviewed study, or a case study listed in the Wikipedia article. <b>Synergy</b> means progress on one goal was found or argued to support the other. <b>Trade-off</b> means progress on one can work against the other unless managed. <b>Linked</b> means the source treats the goals as interconnected without a clear direction. Links are shown both ways, so hovering either goal reveals them.</p>
+<p class="note">This is an evidence map compiled from the literature, not a new statistical analysis. Global correlation studies (for example Pradhan et al., 2017, which covers Canada among 227 countries) are not plotted because they do not isolate Canadian results. No single published study was found that statistically correlates all 17 goals using Canadian data alone, so coverage is uneven: goals with more Canadian research (1, 2, 3, 6, 7, 9, 11) show more links. Compiled December 2026.</p>
+<h2>Sources</h2>
+<ol class="refs" id="refs"></ol>
+</section>
+<script>
+{
+const G=[[1,"No Poverty","#E5243B"],[2,"Zero Hunger","#DDA63A"],[3,"Good Health and Well-Being","#4C9F38"],[4,"Quality Education","#C5192D"],[5,"Gender Equality","#FF3A21"],[6,"Clean Water and Sanitation","#26BDE2"],[7,"Affordable and Clean Energy","#FCC30B"],[8,"Decent Work and Economic Growth","#A21942"],[9,"Industry, Innovation and Infrastructure","#FD6925"],[10,"Reduced Inequalities","#DD1367"],[11,"Sustainable Cities and Communities","#FD9D24"],[12,"Responsible Consumption and Production","#BF8B2E"],[13,"Climate Action","#3F7E44"],[14,"Life Below Water","#0A97D9"],[15,"Life on Land","#56C02B"],[16,"Peace, Justice and Strong Institutions","#00689D"],[17,"Partnerships for the Goals","#19486A"]];
+const S={
+s1:["Employment and Social Development Canada (2026). Taking action together: Canada's 2026 Annual Report on the 2030 Agenda and the Sustainable Development Goals. Government of Canada.","https://www.canada.ca/en/employment-social-development/programs/agenda-2030/2026-annual-report-sdg.html","ESDC 2026"],
+s2:["Halseth, R., Josewski, V., Greenwood, M., & Odulaja, O. (2024). Revisiting the United Nations Sustainable Development Goals and Indigenous Peoples in Canada: Summary of a report on progress. National Collaborating Centre for Indigenous Health.","https://www.nccih.ca/docs/determinants/RPT-Revisit-SDG-EN-Web.pdf","Halseth et al. 2024"],
+s3:["Natcher, D., & Ingram, S. (2021). A nexus approach to water, energy, and food security in northern Canada. Arctic, 74(1), 1–11.","https://doi.org/10.14430/arctic72045","Natcher & Ingram 2021"],
+s4:["Onabola, C. O., Andrews, N., Gislason, M. K., Harder, H. G., & Parkes, M. W. (2022). Exploring cross-sectoral implications of the Sustainable Development Goals: Towards a framework for integrating health equity perspectives with the land-water-energy nexus. Public Health Reviews, 43.","https://doi.org/10.3389/phrs.2022.1604362","Onabola et al. 2022"],
+s5:["Environment and Climate Change Canada. Goal 12 of the Federal Sustainable Development Strategy: Reduce waste and transition to zero-emission vehicles.","https://www.canada.ca/en/environment-climate-change/services/climate-change/federal-sustainable-development-strategy/goals/responsible-consumption-production.html","ECCC FSDS Goal 12"],
+s6:["Cundiff, B., Trottier-Chi, C., Smith, R., Beck, M., & Bataille, C. (2023). The next wave of climate action: How circularity can contribute to emissions reductions in Canada. Canadian Climate Institute.","https://climateinstitute.ca/wp-content/uploads/2023/03/how-circularity-can-contribute-emissions-reductions-canada.pdf","Cundiff et al. 2023"],
+s7:["Environment and Climate Change Canada. Plastic waste and pollution reduction: The need for action.","https://www.canada.ca/en/environment-climate-change/services/managing-reducing-waste/reduce-plastic-waste/need-action.html","ECCC plastics"],
+s8:["Franks, S. (2024). The Supreme Court of Canada's child welfare ruling: Short and long-term implications. Yellowhead Institute.","https://yellowheadinstitute.org/","Franks 2024"],
+s9:["Paludi, M. I., & Crocker, D. (2026). From scandal to awareness: Exploring rape culture in Canadian universities through student voices. Sexuality Research and Social Policy, 23(4), 1199–1213.","https://doi.org/10.1007/s13178-025-01259-5","Paludi & Crocker 2026"],
+s10:["Lyons Casals, E. (2024). The UN's SDG 5 gender equality: Decolonizing gender, a case study of the Inuit people in Canada. Universitat Pompeu Fabra.","http://hdl.handle.net/10230/71021","Lyons Casals 2024"],
+s11:["Maroto Pérez, C. (2021). The UN's Sustainable Development Goal 5 in Indigenous populations of Canada: Missing and murdered Indigenous women and girls and the history of colonial gendered violence. Universitat Pompeu Fabra.","http://hdl.handle.net/10230/52486","Maroto Pérez 2021"]};
+const E=[
+[9,7,"Synergy","s1","Electrifying and upgrading industry lowers energy intensity while improving competitiveness."],
+[9,6,"Trade-off","s1","Industrial growth can add wastewater and stress water ecosystems; water-use efficiency and clean energy are named as offsets."],
+[9,11,"Synergy","s1","Sustainable industrialization supports transport, housing and resilience targets in cities."],
+[9,17,"Synergy","s1","Industrial upgrading aligns with investment, technology and partnership targets."],
+[9,13,"Trade-off","s1 s2","Industrial and infrastructure expansion can increase climate pressure if not managed."],
+[9,14,"Trade-off","s1 s2","Industrial expansion can pressure marine ecosystems."],
+[9,15,"Trade-off","s1 s2","Industrial expansion can pressure land ecosystems and biodiversity."],
+[9,1,"Synergy","s1","Inclusive industrialization supports poverty reduction."],
+[9,2,"Synergy","s1","Inclusive industrialization supports food systems."],
+[9,3,"Synergy","s1","Inclusive industrialization supports health outcomes."],
+[9,8,"Synergy","s1","Industrial upgrading supports decent work and growth."],
+[6,7,"Synergy","s1 s3 s4","Water and energy systems share infrastructure and demand; in northern Canada most water–energy–food target pairs were synergistic, though data centres and desalination raise both water and energy demand."],
+[6,11,"Linked","s1","Reviewed together by Canada at the 2026 High-Level Political Forum because of many theorized interlinkages."],
+[6,17,"Linked","s1","Freshwater governance needs coordination across federal, provincial, territorial and Indigenous governments."],
+[7,11,"Synergy","s1","Federal housing programmes prioritize energy-efficient homes."],
+[7,17,"Linked","s1","Clean energy and AI-related demand addressed through cross-sector collaboration."],
+[11,17,"Synergy","s1","Co-developed Indigenous housing partnerships advance both goals."],
+[11,13,"Synergy","s1","Housing built with climate-resilient materials supports adaptation."],
+[2,6,"Synergy","s3","Water–energy–food nexus in northern Canada: progress in one sector tends to help the others."],
+[2,7,"Synergy","s3","Energy costs and supply shape food security in northern communities."],
+[1,2,"Synergy","s2","Poverty and food insecurity tend to occur together; reducing poverty may reduce food insecurity."],
+[1,3,"Synergy","s2","Ending poverty and hunger supports healthy lives."],
+[2,3,"Synergy","s2","Food insecurity is linked to chronic physical and mental health conditions."],
+[1,4,"Synergy","s2","Poverty reduction depends on progress in education."],
+[1,5,"Synergy","s2","Single female-led families face higher poverty risk."],
+[1,8,"Synergy","s2","Poverty reduction depends on employment and economic growth."],
+[1,11,"Synergy","s2","Canada's poverty strategy addresses housing and homelessness."],
+[8,13,"Trade-off","s2","Economic growth and infrastructure can harm the climate without careful planning."],
+[8,14,"Trade-off","s2","Economic growth can harm oceans without careful planning."],
+[8,15,"Trade-off","s2","Economic growth can harm biodiversity without careful planning."],
+[11,3,"Synergy","s2","Housing conditions affect health; overcrowding is associated with infectious illness."],
+[11,4,"Synergy","s2","Overcrowded housing is associated with poorer educational attainment."],
+[11,16,"Linked","s2","Homelessness is connected to involvement in justice and child welfare systems."],
+[4,8,"Synergy","s2","Higher education is associated with higher and more stable employment."],
+[4,10,"Synergy","s2","Education narrows income gaps between Indigenous and non-Indigenous people."],
+[13,2,"Trade-off","s2","Climate change makes it harder to reach traditional territories and harvest food."],
+[2,17,"Synergy","s2","Food policy requires recognition of land rights and Indigenous self-determination."],
+[3,6,"Synergy","s4","Safe water is central to health equity in rural, remote and Indigenous communities."],
+[3,7,"Synergy","s4","Energy insecurity has cascading health effects."],
+[3,15,"Synergy","s4","Land and ecosystem health shape human health in watershed settings."],
+[3,10,"Synergy","s4","Nexus impacts fall hardest on equity-seeking groups."],
+[6,14,"Linked","s4","Grouped together as water-related goals at the watershed scale."],
+[6,15,"Linked","s4","Freshwater ecosystems join the water and land goals."],
+[2,15,"Linked","s4","Grouped together as land-related goals."],
+[12,15,"Linked","s4","Grouped together as land-related goals."],
+[2,12,"Linked","s4","Grouped together as land-related goals."],
+[12,13,"Synergy","s5 s6 s7","Cutting plastic and food waste reduces greenhouse gas emissions, including landfill methane."],
+[12,14,"Synergy","s7","Reducing plastic leakage protects marine and Great Lakes ecosystems."],
+[12,8,"Synergy","s7","A circular plastics economy could create tens of thousands of jobs by 2030."],
+[16,10,"Synergy","s8","Recognizing Indigenous jurisdiction over child and family services advances equality."],
+[5,4,"Linked","s9","Sexual violence on campus affects safe access to post-secondary education."],
+[5,10,"Synergy","s10 s11","Gender equality for Inuit and other Indigenous women is tied to reducing colonial inequalities."],
+[5,16,"Synergy","s11","Violence against Indigenous women and girls is a justice and institutional accountability issue."]];
+const TYPES=["Synergy","Trade-off","Linked"];const on={Synergy:1,"Trade-off":1,Linked:1};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const svg=document.getElementById("ring"),fig=document.getElementById("fig"),panel=document.getElementById("panel");
+let hover=null,pin=null,pos={};
+const linksOf=n=>E.filter(e=>(e[0]===n||e[1]===n)&&on[e[2]]).map(e=>({o:e[0]===n?e[1]:e[0],t:e[2],s:e[3].split(" "),d:e[4]}));
+const cite=ks=>ks.map(k=>'<a href="#ref-'+k+'">'+esc(S[k][2])+'</a>').join("; ");
+function draw(){
+  const W=fig.clientWidth,H=fig.clientHeight,cx=W/2,cy=H/2,R=Math.min(W,H)/2;
+  const t=Math.max(30,Math.min(70,R*.2)),r=R-t*.75;
+  let h='<circle cx="'+cx+'" cy="'+cy+'" r="'+(R*.32)+'" fill="transparent" id="hub" style="cursor:pointer"/>';
+  G.forEach((g,i)=>{const a=-Math.PI/2+i*2*Math.PI/17;pos[g[0]]=[cx+r*Math.cos(a),cy+r*Math.sin(a)];});
+  const act=pin??hover;
+  if(act){linksOf(act).forEach(l=>{const[a,b]=[pos[act],pos[l.o]];const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;const qx=cx+(mx-cx)*.35,qy=cy+(my-cy)*.35;h+='<path class="chord '+l.t+'" d="M'+a[0]+' '+a[1]+' Q'+qx+' '+qy+' '+b[0]+' '+b[1]+'"/>';});}
+  const lit=act?new Set([act,...linksOf(act).map(l=>l.o)]):null;
+  G.forEach(g=>{const[x,y]=pos[g[0]];const dim=lit&&!lit.has(g[0])?" dim":"";
+    h+='<g class="node'+dim+'" tabindex="0" data-n="'+g[0]+'" role="button" aria-label="SDG '+g[0]+' '+esc(g[1])+'"><rect x="'+(x-t/2)+'" y="'+(y-t/2)+'" width="'+t+'" height="'+t+'" rx="'+(t*.08)+'" fill="'+g[2]+'"/><text x="'+x+'" y="'+(y+t*.2)+'" text-anchor="middle" font-size="'+(t*.55)+'" font-weight="600">'+g[0]+'</text></g>';});
+  const label=act?G[act-1][1]:"17 goals",sub=act?linksOf(act).length+" linked goals":E.length+" documented links";
+  h+='<text class="hub" x="'+cx+'" y="'+(cy-4)+'" text-anchor="middle" font-size="'+Math.max(16,R*.075)+'" font-weight="600">'+(act?"SDG "+act:"Canada")+'</text><text class="hub" x="'+cx+'" y="'+(cy+R*.08)+'" text-anchor="middle" font-size="'+Math.max(13,R*.045)+'" style="fill:var(--mute)">'+esc(sub)+'</text>';
+  svg.innerHTML=h;
+  renderPanel(act);
+}
+function renderPanel(n){
+  if(!n){panel.innerHTML='<h2>Choose a goal</h2><p class="count">'+E.length+' links from '+Object.keys(S).length+' sources with Canadian evidence.</p><ul class="links">'+G.map(g=>'<li><span class="sw" style="background:'+g[2]+'">'+g[0]+'</span><span><b>'+esc(g[1])+'</b><br><span class="src">'+linksOf(g[0]).length+' linked goals</span></span></li>').join("")+'</ul>';return;}
+  const g=G[n-1],L=linksOf(n).sort((a,b)=>a.o-b.o);
+  panel.innerHTML='<h2><span class="sw" style="background:'+g[2]+'">'+n+'</span>'+esc(g[1])+'</h2><p class="count">'+(L.length?L.length+' linked goal'+(L.length>1?'s':'')+(pin?' · pinned':''):'No links of the selected types.')+'</p><ul class="links">'+L.map(l=>{const o=G[l.o-1];return '<li><span class="sw" style="background:'+o[2]+'">'+o[0]+'</span><span><b>'+esc(o[1])+'</b><span class="tag '+l.t+'">'+l.t+'</span><br>'+esc(l.d)+'<br><span class="src">'+cite(l.s)+'</span></span></li>';}).join("")+'</ul>';
+}
+svg.addEventListener("mouseover",e=>{const g=e.target.closest(".node");if(g&&hover!==+g.dataset.n){hover=+g.dataset.n;if(!pin)draw();}});
+svg.addEventListener("mouseleave",()=>{hover=null;if(!pin)draw();});
+svg.addEventListener("click",e=>{const g=e.target.closest(".node");if(g){const n=+g.dataset.n;pin=pin===n?null:n;}else{pin=null;hover=null;}draw();});
+svg.addEventListener("focusin",e=>{const g=e.target.closest(".node");if(g&&!pin&&hover!==+g.dataset.n){hover=+g.dataset.n;draw();svg.querySelector('[data-n="'+hover+'"]')?.focus();}});
+svg.addEventListener("keydown",e=>{const g=e.target.closest(".node");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();const n=+g.dataset.n;pin=pin===n?null:n;draw();svg.querySelector('[data-n="'+n+'"]')?.focus();}if(e.key==="Escape"){pin=null;hover=null;draw();}});
+document.getElementById("filters").innerHTML=TYPES.map(t=>'<button aria-pressed="true" data-t="'+t+'"><span class="key '+t+'"></span>'+t+'</button>').join("");
+document.getElementById("filters").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const t=b.dataset.t;on[t]=on[t]?0:1;b.setAttribute("aria-pressed",on[t]?"true":"false");draw();});
+document.getElementById("refs").innerHTML=Object.entries(S).map(([k,v])=>'<li id="ref-'+k+'">'+esc(v[0])+' <a href="'+esc(v[1])+'">'+esc(v[1])+'</a></li>').join("");
+const ro=new ResizeObserver(draw);ro.observe(fig);
+const h0=location.hash.match(/^#sdg-(\d+)$/);if(h0&&+h0[1]>=1&&+h0[1]<=17)pin=+h0[1];
+draw();
+}
+</script>
+</body>
